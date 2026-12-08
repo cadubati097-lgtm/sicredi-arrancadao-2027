@@ -33,5 +33,9 @@ use the editor.
 - Start-sequence rules live in `src/lib/tree.ts` as pure functions taking timestamps; UI and audio only read them. Why: timing rules stay testable without a browser.
 - Images are CDN pointers (`src/assets/*.asset.json`, read `.url`). Why: keeps large media out of the repo.
 - 3D scene colors come from the `--scene-*` tokens in `src/styles.css`, resolved to rgb at runtime in `TreeScene.tsx`. Why: three.js cannot parse oklch.
-- Touch play enters fullscreen from the tap-to-start screen (`.mobile-start`), never on load. Why: browsers refuse fullscreen and orientation lock without a user gesture.
+- Touch play enters fullscreen from the name form's submit tap (`PilotGate`), before any await, never on load. Why: browsers refuse fullscreen and orientation lock without a user gesture.
 - Anything usable while playing on a phone lives inside the `.training-layout` section. Why: it is the fullscreen element, so nodes outside it are invisible in fullscreen.
+- Passes are written only through the `register_pass` database function, which enforces the per-name attempt limit; the browser never inserts into `passes`. Why: a client-side limit can be bypassed.
+- Ranking rules shared with the UI (attempt limit, name check, ms rounding) live in `src/lib/ranking.ts` and mirror the SQL. Why: one place to change, covered by tests.
+- Index re-renders per frame only while a run is prestaged or in countdown, and `TreeScene` draws on demand from a memoized `lights` prop. Why: weak phones stutter on a constant 60 fps React + three.js loop.
+- Finger input on the two-step button uses native non-passive touch listeners; a `touchcancel` aborts the run without saving a pass. Why: system gestures (screenshot, long-press menu) must not burn an attempt.

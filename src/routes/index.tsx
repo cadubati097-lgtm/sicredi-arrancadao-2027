@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Check,
@@ -13,11 +14,15 @@ import {
   Target,
   Timer,
   Trash2,
+  Trophy,
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
+import { PilotGate } from "@/components/simulator/PilotGate";
+import { Ranking } from "@/components/simulator/Ranking";
+import { ResultCard, type PassCard } from "@/components/simulator/ResultCard";
 import { ShareDialog } from "@/components/simulator/ShareDialog";
 import { RpmGauge } from "@/components/simulator/RpmGauge";
 import { TreeScene } from "@/components/simulator/TreeScene";
@@ -29,7 +34,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { fetchPilotStatus, registerPass, useRankingLive } from "@/hooks/use-ranking";
 import { engineState } from "@/lib/engine";
+import { MAX_ATTEMPTS, attemptsLeft, formatMs, toReactionMs } from "@/lib/ranking";
 import {
   MAX_DELAY,
   MIN_DELAY,
@@ -38,6 +45,7 @@ import {
   idleRun,
   readPad,
   releaseLaunch,
+  treeLights,
   type PadButtons,
   type Run,
 } from "@/lib/tree";
@@ -81,6 +89,8 @@ async function lockLandscape() {
   await orientation?.lock?.("landscape").catch(() => undefined);
 }
 
+const PILOT_STORAGE = "arrancadao-pilot";
+
 const NO_INPUT: Record<InputSource, boolean> = { keyboard: false, pointer: false, gamepad: false };
 
 function Index() {
@@ -107,12 +117,34 @@ function Index() {
   }, []);
 
   // Phones get a tap-to-start screen: browsers only allow fullscreen after a touch.
-  const [touchDevice, setTouchDevice] = useState(false);
-  const [started, setStarted] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [savedName, setSavedName] = useState("");
   useEffect(() => {
-    setTouchDevice(window.matchMedia("(pointer: coarse)").matches);
+    try {
+      setSavedName(localStorage.getItem(PILOT_STORAGE) ?? "");
+    } catch {
+      // Private browsing can block storage; the pilot just types the name again.
+    }
   }, []);
+
+  // Pilot identity and ranking. The database is the source of truth for attempts.
+  const queryClient = useQueryClient();
+  useRankingLive();
+  const [pilot, setPilot] = useState<string | null>(null);
+  const pilotRef = useRef(pilot);
+  pilotRef.current = pilot;
+  const [gateBusy, setGateBusy] = useState(false);
+  const [gateError, setGateError] = useState<string | null>(null);
+  const [card, setCard] = useState<PassCard | null>(null);
+  const [rankingOpen, setRankingOpen] = useState(false);
+  const pilotStatus = useQuery({
+    queryKey: ["pilot", pilot],
+    queryFn: () => fetchPilotStatus(pilot ?? ""),
+    enabled: pilot !== null,
+    refetchInterval: 20_000,
+  });
+  const used = pilotStatus.data?.attempts ?? 0;
+  const left = attemptsLeft(used);
 
   useEffect(() => {
     const onFullscreen = () => {
@@ -130,12 +162,15 @@ function Index() {
   }, [exitPresentation]);
 
   const [helpOpen, setHelpOpen] = useState(false);
-  const helpOpenRef = useRef(helpOpen);
-  helpOpenRef.current = helpOpen || shareOpen;
+  // No launch input while a dialog or overlay is up, or once the attempts are used.
+  const blockedRef = useRef(true);
+  blockedRef.current =
+    helpOpen || shareOpen || pilot === null || card !== null || rankingOpen || left === 0;
 
   const commit = useCallback((next: Run) => {
     runRef.current = next;
     setRun(next);
+    setNow(performance.now());
   }, []);
 
   const inputs = useRef({ ...NO_INPUT });
@@ -147,8 +182,70 @@ function Index() {
     commit(idleRun());
   }, [commit]);
 
+  const savePass = useCallback(
+    async (reactionMs: number) => {
+      const name = pilotRef.current;
+      if (!name) return;
+      setCard((c) => ({ reactionMs, state: "saving", pos: null, attempts: c?.attempts ?? 0 }));
+      try {
+        const result = await registerPass(name, reactionMs);
+        queryClient.setQueryData(["pilot", name], result);
+        void queryClient.invalidateQueries({ queryKey: ["ranking"] });
+        // Not saved means this name already used every attempt on another device.
+        setCard(
+          result.saved
+            ? { reactionMs, state: "saved", pos: result.pos, attempts: result.attempts }
+            : null,
+        );
+      } catch {
+        setCard({ reactionMs, state: "error", pos: null, attempts: 0 });
+      }
+    },
+    [queryClient],
+  );
+
+  const enterGame = useCallback(
+    async (name: string) => {
+      // Must run inside the tap: browsers refuse fullscreen after an await.
+      if (window.matchMedia("(pointer: coarse)").matches) void enterPresentation();
+      setGateBusy(true);
+      setGateError(null);
+      try {
+        await queryClient.fetchQuery({
+          queryKey: ["pilot", name],
+          queryFn: () => fetchPilotStatus(name),
+          staleTime: 0,
+        });
+        try {
+          localStorage.setItem(PILOT_STORAGE, name);
+        } catch {
+          // Storage blocked: nothing to remember.
+        }
+        setSavedName(name);
+        setAttempts([]);
+        attemptCount.current = 0;
+        reset();
+        setPilot(name);
+      } catch {
+        setGateError("Sem conexão. Confira a internet e tente de novo.");
+      } finally {
+        setGateBusy(false);
+      }
+    },
+    [enterPresentation, queryClient, reset],
+  );
+
+  const changePilot = useCallback(() => {
+    setRankingOpen(false);
+    setCard(null);
+    setSavedName("");
+    setPilot(null);
+    reset();
+  }, [reset]);
+
   const setInput = useCallback(
     (source: InputSource, down: boolean) => {
+      if (down && blockedRef.current) return;
       inputs.current[source] = down;
       const held = inputs.current.keyboard || inputs.current.pointer || inputs.current.gamepad;
       if (held === holding.current) return;
@@ -163,6 +260,7 @@ function Index() {
       commit(next);
       if (next.reaction === null) return;
       const reaction = next.reaction;
+      void savePass(toReactionMs(reaction));
       attemptCount.current += 1;
       const id = attemptCount.current;
       setAttempts((list) => [
@@ -178,8 +276,65 @@ function Index() {
         ...list,
       ]);
     },
-    [commit],
+    [commit, savePass],
   );
+
+  // Touch input for the two-step button. Native listeners so preventDefault really stops the
+  // long-press menu, text selection and zoom; a touch the system takes over (screenshot or
+  // navigation gesture) aborts the run instead of counting as a release.
+  const twoStepRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    const el = twoStepRef.current;
+    const layout = layoutRef.current;
+    if (!el || !layout) return;
+    let touchId: number | null = null;
+    const onStart = (e: TouchEvent) => {
+      e.preventDefault();
+      const touch = e.changedTouches[0];
+      if (touchId !== null || !touch) return;
+      touchId = touch.identifier;
+      setInput("pointer", true);
+    };
+    const finish = (e: TouchEvent, cancelled: boolean) => {
+      if (e.cancelable) e.preventDefault();
+      if (!Array.from(e.changedTouches).some((t) => t.identifier === touchId)) return;
+      touchId = null;
+      if (cancelled) reset();
+      else setInput("pointer", false);
+    };
+    const onEnd = (e: TouchEvent) => finish(e, false);
+    const onCancel = (e: TouchEvent) => finish(e, true);
+    // Stray fingers on the scene must not select, zoom, scroll or open menus.
+    const guard = (e: Event) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (e.cancelable && target?.closest(".scene-section") && !target.closest("button"))
+        e.preventDefault();
+    };
+    const noMenu = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(".scene-section")) e.preventDefault();
+    };
+    const block = (e: Event) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchstart", onStart, { passive: false });
+    el.addEventListener("touchmove", block, { passive: false });
+    el.addEventListener("touchend", onEnd, { passive: false });
+    el.addEventListener("touchcancel", onCancel, { passive: false });
+    layout.addEventListener("touchstart", guard, { passive: false });
+    layout.addEventListener("touchmove", guard, { passive: false });
+    layout.addEventListener("contextmenu", noMenu);
+    layout.addEventListener("gesturestart", block);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", block);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onCancel);
+      layout.removeEventListener("touchstart", guard);
+      layout.removeEventListener("touchmove", guard);
+      layout.removeEventListener("contextmenu", noMenu);
+      layout.removeEventListener("gesturestart", block);
+    };
+  }, [setInput, reset]);
 
   useEffect(() => {
     let frame = 0;
@@ -197,21 +352,23 @@ function Index() {
         setPadStatus(status);
       }
       const buttons = readPad(pad);
-      if (!helpOpenRef.current) {
+      if (!blockedRef.current) {
         if ((buttons.reset && !prev.reset) || (buttons.start && !prev.start)) reset();
         if (!pad && inputs.current.gamepad) reset();
-        else setInput("gamepad", buttons.launch);
+        else if (pad) setInput("gamepad", buttons.launch);
         const next = advance(runRef.current, t);
         if (next !== runRef.current) commit(next);
       }
       prev = buttons;
-      setNow(t);
+      // Re-render only while lights or the gauge are moving; idle screens cost nothing.
+      const phase = runRef.current.phase;
+      if (phase === "prestaged" || phase === "countdown") setNow(t);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (helpOpenRef.current || e.repeat || e.target instanceof HTMLInputElement) return;
+      if (blockedRef.current || e.repeat || e.target instanceof HTMLInputElement) return;
       if (["Space", "Enter", "KeyR"].includes(e.code)) e.preventDefault();
       if (e.code === "Space") setInput("keyboard", true);
       if (e.code === "Enter" || e.code === "KeyR") reset();
@@ -222,15 +379,23 @@ function Index() {
         setInput("keyboard", false);
       }
     };
-    const onBlur = () => reset();
+    // Phones fire blur on their own (fullscreen, notifications); only a held key needs it.
+    const onBlur = () => {
+      if (inputs.current.keyboard) reset();
+    };
+    const onHide = () => {
+      if (document.hidden) reset();
+    };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
+    document.addEventListener("visibilitychange", onHide);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      document.removeEventListener("visibilitychange", onHide);
     };
   }, [setInput, commit, reset]);
 
@@ -242,6 +407,7 @@ function Index() {
   const fouled = run.reaction !== null && run.reaction < 0;
   const isGreen = run.phase === "countdown" && now >= run.greenAt;
   const engine = engineState(run, now);
+  const lights = treeLights(run, now);
   const status =
     run.phase === "result"
       ? fouled
@@ -334,9 +500,29 @@ function Index() {
             <Target size={13} /> PINHEIRO DE ARRANCADA <span className="live-label">3D</span>
           </div>
           <div className="scene-status">{status}</div>
-          <TreeScene run={run} now={now} />
+          <TreeScene lights={lights} />
+          {pilot && (
+            <div className="pilot-chip">
+              <strong>{pilot}</strong>
+              <span>
+                Tentativa {Math.min(used + 1, MAX_ATTEMPTS)} de {MAX_ATTEMPTS}
+              </span>
+            </div>
+          )}
           <RpmGauge engine={engine} />
           <div className="touch-controls">
+            <button
+              type="button"
+              className="reset-button"
+              aria-label="Ver ranking"
+              onClick={() => {
+                reset();
+                setRankingOpen(true);
+              }}
+            >
+              <Trophy size={18} />
+              TOP 50
+            </button>
             <button
               type="button"
               className="reset-button"
@@ -348,20 +534,26 @@ function Index() {
             </button>
             <button
               type="button"
+              ref={twoStepRef}
               className={`two-step-button ${holding.current ? "held" : ""}`}
               aria-label="Two-step: segure para alinhar e solte para largar"
               onPointerDown={(e) => {
+                // Fingers are handled by the native touch listeners above.
+                if (e.pointerType === "touch") return;
                 e.preventDefault();
                 try {
                   e.currentTarget.setPointerCapture(e.pointerId);
                 } catch {
-                  // Capture is a nicety for mice; touch already keeps the pointer on the button.
+                  // Capture only keeps a dragged mouse on the button.
                 }
                 setInput("pointer", true);
               }}
-              onPointerUp={() => setInput("pointer", false)}
-              onPointerCancel={() => setInput("pointer", false)}
-              onContextMenu={(e) => e.preventDefault()}
+              onPointerUp={(e) => {
+                if (e.pointerType !== "touch") setInput("pointer", false);
+              }}
+              onPointerCancel={(e) => {
+                if (e.pointerType !== "touch") reset();
+              }}
             >
               <strong>TWO-STEP</strong>
               <span>{holding.current ? "Solte no verde" : "Segure"}</span>
@@ -477,6 +669,67 @@ function Index() {
             </Button>
           </div>
         </div>
+
+        {pilot === null && (
+          <PilotGate
+            key={savedName}
+            initialName={savedName}
+            busy={gateBusy}
+            error={gateError}
+            onSubmit={(name) => void enterGame(name)}
+            onShare={() => setShareOpen(true)}
+          />
+        )}
+        {pilot !== null && card !== null && !rankingOpen && (
+          <ResultCard
+            pilot={pilot}
+            card={card}
+            onNext={() => {
+              setCard(null);
+              reset();
+            }}
+            onRanking={() => setRankingOpen(true)}
+            onRetry={() => void savePass(card.reactionMs)}
+          />
+        )}
+        {pilot !== null && (rankingOpen || (left === 0 && card === null)) && (
+          <div className="game-overlay ranking-overlay" role="dialog" aria-label="Ranking">
+            <div className="ranking-side">
+              <img src={eventLogo.url} alt="Sicredi" />
+              <span className="result-pilot">{pilot}</span>
+              {pilotStatus.data?.bestMs != null ? (
+                <p>
+                  Seu melhor tempo: <b>{formatMs(pilotStatus.data.bestMs)} s</b>
+                  {pilotStatus.data.pos !== null ? ` · ${pilotStatus.data.pos}º lugar` : ""}
+                </p>
+              ) : (
+                <p>Você ainda não tem largada válida.</p>
+              )}
+              {left === 0 ? (
+                <p>Você usou suas {MAX_ATTEMPTS} tentativas. Obrigado por participar!</p>
+              ) : (
+                <Button
+                  size="lg"
+                  onClick={() => {
+                    setRankingOpen(false);
+                    setCard(null);
+                    reset();
+                  }}
+                >
+                  Voltar ao jogo · {left} {left === 1 ? "tentativa" : "tentativas"}
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={changePilot}>
+                Trocar piloto
+              </Button>
+            </div>
+            <Ranking highlight={pilot} />
+          </div>
+        )}
+      </section>
+
+      <section className="ranking-section">
+        <Ranking highlight={pilot} />
       </section>
 
       <section className="history">
@@ -547,26 +800,6 @@ function Index() {
           <Timer size={13} /> PRECISÃO EM MILISSEGUNDOS
         </span>
       </footer>
-
-      {touchDevice && !started && (
-        <div className="mobile-start">
-          <img src={eventLogo.url} alt="Sicredi" />
-          <strong>Arrancadão 2027</strong>
-          <p>Deite o celular, segure o TWO-STEP e solte no verde.</p>
-          <Button
-            size="lg"
-            onClick={() => {
-              setStarted(true);
-              void enterPresentation();
-            }}
-          >
-            <Maximize /> Jogar em tela cheia
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setShareOpen(true)}>
-            <QrCode /> Compartilhar por QR code
-          </Button>
-        </div>
-      )}
 
       <ShareDialog open={shareOpen} onOpenChange={setShareOpen} />
 

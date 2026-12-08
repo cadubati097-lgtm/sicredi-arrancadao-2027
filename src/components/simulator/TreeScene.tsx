@@ -1,12 +1,12 @@
 import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, memo, useEffect, useRef, useState } from "react";
 import { CanvasTexture, Color, OrthographicCamera, SRGBColorSpace, TextureLoader } from "three";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import trackImage from "@/assets/sicredi-feather-outside.jpg.asset.json";
 import treeImage from "@/assets/sicredi-tree.png.asset.json";
-import { treeLights, type Run } from "@/lib/tree";
+import type { TreeLights } from "@/lib/tree";
 
 type Palette = Record<string, string>;
 
@@ -52,11 +52,11 @@ function Bulb({ x, y, on, color, palette, small = false }: BulbProps) {
   return (
     <group position={[x, y, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[r + 0.055, r + 0.055, 0.19, 32]} />
+        <cylinderGeometry args={[r + 0.055, r + 0.055, 0.19, 20]} />
         <meshStandardMaterial color={dark} roughness={0.65} />
       </mesh>
       <mesh position={[0, 0, 0.12]} scale={[1, 1, 0.35]}>
-        <sphereGeometry args={[r, 40, 24]} />
+        <sphereGeometry args={[r, 20, 12]} />
         <meshStandardMaterial
           color={on ? color : new Color(color).multiplyScalar(0.16)}
           emissive={color}
@@ -67,7 +67,7 @@ function Bulb({ x, y, on, color, palette, small = false }: BulbProps) {
         />
       </mesh>
       <mesh position={[0, 0, 0.13]}>
-        <torusGeometry args={[r + 0.014, 0.018, 8, 40]} />
+        <torusGeometry args={[r + 0.014, 0.018, 6, 24]} />
         <meshStandardMaterial color={dark} metalness={0.7} roughness={0.22} />
       </mesh>
       <mesh position={[0, r + 0.035, -0.025]}>
@@ -133,8 +133,7 @@ function Sign({ palette }: { palette: Palette }) {
   );
 }
 
-function Tree({ run, now, palette }: { run: Run; now: number; palette: Palette }) {
-  const lights = treeLights(run, now);
+function Tree({ lights, palette }: { lights: TreeLights; palette: Palette }) {
   const tree = useLoader(TextureLoader, treeImage.url);
   // Bulb positions are pixel coordinates on the 360x810 tree artwork.
   const px = (v: number) => (v / 360 - 0.5) * 1.78;
@@ -206,10 +205,33 @@ function FitCamera() {
   return null;
 }
 
-export function TreeScene({ run, now }: { run: Run; now: number }) {
+// Weak phones: fewer pixels and no antialiasing keep the tree responsive.
+function isLowEndDevice() {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  return (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+}
+
+// The scene only changes when a bulb does, so it draws on demand instead of every frame.
+export const TreeScene = memo(TreeSceneInner, (a, b) => {
+  const x = a.lights;
+  const y = b.lights;
+  return (
+    x.preStaged === y.preStaged &&
+    x.staged === y.staged &&
+    x.green === y.green &&
+    x.red === y.red &&
+    x.amber.join() === y.amber.join()
+  );
+});
+
+function TreeSceneInner({ lights }: { lights: TreeLights }) {
   const [palette, setPalette] = useState<Palette | null>(null);
   const [ready, setReady] = useState(false);
-  useEffect(() => setPalette(readPalette()), []);
+  const [lowEnd, setLowEnd] = useState(false);
+  useEffect(() => {
+    setLowEnd(isLowEndDevice());
+    setPalette(readPalette());
+  }, []);
   return (
     <div className="scene-canvas" data-scene-ready={ready ? "true" : undefined}>
       <img
@@ -221,13 +243,14 @@ export function TreeScene({ run, now }: { run: Run; now: number }) {
       {palette && (
         <Canvas
           orthographic
-          gl={{ alpha: true }}
-          dpr={[1, 1.5]}
+          frameloop="demand"
+          gl={{ alpha: true, antialias: !lowEnd, powerPreference: "high-performance" }}
+          dpr={lowEnd ? 1 : [1, 1.5]}
           camera={{ position: [0, 1.95, 10], zoom: 90 }}
         >
           <ambientLight intensity={0.8} />
           <directionalLight position={[-3, 6, 4]} intensity={2.5} />
-          <Environment resolution={128}>
+          <Environment resolution={64}>
             <Lightformer intensity={3} position={[0, 5, 3]} scale={[10, 10, 1]} />
             <Lightformer
               intensity={2}
@@ -238,7 +261,7 @@ export function TreeScene({ run, now }: { run: Run; now: number }) {
           </Environment>
           <FitCamera />
           <Suspense fallback={null}>
-            <Tree run={run} now={now} palette={palette} />
+            <Tree lights={lights} palette={palette} />
             <ReadySignal onReady={() => setReady(true)} />
           </Suspense>
         </Canvas>

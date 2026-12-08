@@ -1,0 +1,10 @@
+{
+  "name": "Arrancadão Sicredi 2027",
+  "short_name": "Arrancadão",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1c1d1f",
+  "theme_color": "#1c1d1f",
+  "icons": [{ "src": "/favicon.png", "sizes": "64x64", "type": "image/png" }]
+}
