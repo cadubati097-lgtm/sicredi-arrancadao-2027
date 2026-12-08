@@ -100,11 +100,11 @@ function Sign({ palette }: { palette: Palette }) {
     if (!ctx) return;
     ctx.fillStyle = palette["scene-white"] ?? "";
     ctx.fillRect(0, 0, 1024, 384);
-    ctx.drawImage(logo.image as CanvasImageSource, 155, 28, 714, 238);
+    ctx.drawImage(logo.image as CanvasImageSource, 212, 8, 600, 200);
     ctx.fillStyle = palette["scene-dark"] ?? "";
-    ctx.font = "bold 70px Arial";
+    ctx.font = "bold 112px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("Arrancadão 2027", 512, 345);
+    ctx.fillText("Arrancadão 2027", 512, 352);
     const tex = new CanvasTexture(canvas);
     tex.colorSpace = SRGBColorSpace;
     setTexture(tex);
