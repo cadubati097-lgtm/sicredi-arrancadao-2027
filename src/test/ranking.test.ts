@@ -4,6 +4,7 @@ import {
   MAX_ATTEMPTS,
   RANKING_SIZE,
   attemptsLeft,
+  bestTime,
   isFullName,
   isRanked,
   patent,
@@ -41,6 +42,12 @@ describe("ranking rules", () => {
     expect(isRanked(6)).toBe(false);
     expect(isRanked(73)).toBe(false);
     expect(isRanked(null)).toBe(false);
+  });
+
+  it("takes the best time from valid passes only", () => {
+    expect(bestTime([412, -120, 305])).toBe(305);
+    expect(bestTime([-50, -1, -300])).toBeNull();
+    expect(bestTime([])).toBeNull();
   });
 
   it("never rounds a red light up to a valid time", () => {

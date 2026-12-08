@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { Ranking } from "@/components/simulator/Ranking";
 import { Button } from "@/components/ui/button";
-import { MAX_ATTEMPTS, cleanName, isFullName } from "@/lib/ranking";
+import { MAX_ATTEMPTS, RANKING_SIZE, cleanName, isFullName } from "@/lib/ranking";
 
 interface Props {
   initialName: string;
@@ -29,11 +29,17 @@ export function PilotGate({ initialName, busy, error, onSubmit, onShare }: Props
     <div className="game-overlay pilot-gate">
       <form className="gate-form" onSubmit={submit} noValidate>
         <img src={eventLogo.url} alt="Sicredi" />
+        <span className="gate-tag">Simulador de largada</span>
         <strong>Arrancadão 2027</strong>
-        <p>
-          Digite seu nome completo para entrar no ranking. Cada piloto tem {MAX_ATTEMPTS}{" "}
-          tentativas.
-        </p>
+        <p>Digite seu nome completo para entrar no ranking.</p>
+        <ul className="gate-facts">
+          <li>
+            <b>{MAX_ATTEMPTS}</b> tentativas
+          </li>
+          <li>
+            <b>Top {RANKING_SIZE}</b> ao vivo
+          </li>
+        </ul>
         <label htmlFor="pilot-name">Nome completo</label>
         <input
           id="pilot-name"

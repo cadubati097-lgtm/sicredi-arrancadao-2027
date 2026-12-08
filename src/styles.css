@@ -1821,3 +1821,185 @@ kbd {
   font-size: clamp(18px, 4vh, 44px);
   padding: 4vh 2vw;
 }
+
+/* The browser's own exit (Esc, or the mouse at the top edge) leaves the big screen. */
+.ranking:fullscreen .board-toggle {
+  display: none;
+}
+
+/* Pilot plaque: every pass and the best one */
+.pilot-plaque {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--primary);
+  border-radius: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  margin: 4px 0;
+  display: grid;
+  overflow: hidden;
+}
+.pilot-plaque > div {
+  border-right: 1px solid var(--border);
+  padding: 10px 6px;
+}
+.pilot-plaque > div:nth-child(3) {
+  border-right: 0;
+}
+.pilot-plaque dt {
+  color: var(--muted-foreground);
+  font: 10px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pilot-plaque dd {
+  font: 500 18px var(--font-mono);
+  margin: 2px 0 0;
+}
+.pilot-plaque dd small {
+  font: 9px var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  display: block;
+}
+.pilot-plaque .is-foul dd {
+  color: var(--destructive);
+}
+.pilot-plaque .is-best {
+  border-top: 1px solid var(--border);
+  border-right: 0;
+  background: var(--secondary);
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 16px;
+  display: flex;
+}
+.pilot-plaque .is-best dt {
+  color: var(--primary);
+  font-size: 12px;
+}
+.pilot-plaque .is-best dd {
+  font-size: 26px;
+  margin: 0;
+}
+
+/* Start screen in the Sicredi palette */
+:root {
+  --sicredi-green: oklch(60% 0.19 141);
+  --sicredi-green-deep: oklch(40% 0.13 148);
+  --sicredi-lime: oklch(84% 0.2 132);
+  --sicredi-night: oklch(17% 0.04 152);
+  --sicredi-forest: oklch(30% 0.09 150);
+  --sicredi-ink: oklch(25% 0.05 150);
+  --sicredi-paper: oklch(98.5% 0.008 140);
+  --sicredi-mist: oklch(94% 0.03 140);
+  --sicredi-line: oklch(86% 0.04 140);
+  --sicredi-muted: oklch(46% 0.04 150);
+  --shadow-gate: 0 24px 60px oklch(10% 0.04 152 / 0.55);
+}
+.pilot-gate {
+  --primary: var(--sicredi-lime);
+  --card: oklch(21% 0.04 152 / 0.82);
+  --border: oklch(38% 0.06 150);
+  --secondary: oklch(30% 0.06 150);
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--sicredi-green-deep) 0%, transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, var(--sicredi-forest) 0%, transparent 65%),
+    var(--sicredi-night);
+}
+.pilot-gate .gate-form {
+  --foreground: var(--sicredi-ink);
+  --muted-foreground: var(--sicredi-muted);
+  --card: var(--sicredi-mist);
+  --border: var(--sicredi-line);
+  --primary: var(--sicredi-green);
+  --primary-foreground: var(--sicredi-paper);
+  --accent: var(--sicredi-mist);
+  --accent-foreground: var(--sicredi-ink);
+  --ring: var(--sicredi-green);
+  background: var(--sicredi-paper);
+  color: var(--sicredi-ink);
+  box-shadow: var(--shadow-gate);
+  border-top: 6px solid var(--sicredi-green);
+  border-radius: 16px;
+  padding: 26px 28px 20px;
+}
+.pilot-gate .gate-form img {
+  width: 220px;
+  height: 58px;
+}
+.gate-tag {
+  background: var(--sicredi-mist);
+  color: var(--sicredi-green-deep);
+  font: 500 10px var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+.pilot-gate .gate-form > strong {
+  color: var(--sicredi-green-deep);
+  font: italic 800 34px / 1 var(--font-sans);
+}
+.gate-facts {
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+}
+.gate-facts li {
+  border: 1px solid var(--sicredi-line);
+  color: var(--sicredi-muted);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.gate-facts b {
+  color: var(--sicredi-green-deep);
+  font-weight: 700;
+}
+.pilot-gate .gate-form input {
+  color: var(--sicredi-ink);
+  background: var(--sicredi-paper);
+  border-width: 2px;
+  border-radius: 10px;
+}
+.pilot-gate .gate-form input::placeholder {
+  color: var(--sicredi-muted);
+}
+.pilot-gate .gate-form > button[type="submit"] {
+  font-weight: 700;
+  border-radius: 10px;
+  height: 50px;
+  font-size: 16px;
+}
+.pilot-gate .gate-form > button[type="button"] {
+  color: var(--sicredi-green-deep);
+}
+.pilot-gate .ranking {
+  box-shadow: var(--shadow-gate);
+  border-radius: 14px;
+}
+@media (height<=520px) and (orientation: landscape) {
+  .pilot-gate .gate-form {
+    padding: 12px 20px 8px;
+    gap: 5px;
+  }
+  .pilot-gate .gate-form img {
+    width: 130px;
+    height: 34px;
+  }
+  .pilot-gate .gate-form > strong {
+    font-size: 22px;
+  }
+  .gate-tag,
+  .gate-facts {
+    display: none;
+  }
+  .pilot-gate .gate-form > button[type="submit"] {
+    height: 42px;
+  }
+}

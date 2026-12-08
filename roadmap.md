@@ -7,3 +7,6 @@
 - [x] Deixar o jogo leve para celulares fracos
 - [x] Piloto fora do Top 5: só o aviso "Fora dos melhores tempos"
 - [x] Botão para abrir o ranking em tela cheia no telão
+- [x] Telão sem botão de sair visível (sai pelo próprio navegador)
+- [x] Plaquinha final do piloto: tempo 1, 2, 3 e melhor tempo
+- [x] Tela inicial nas cores do Sicredi

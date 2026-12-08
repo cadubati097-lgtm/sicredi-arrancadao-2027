@@ -46,6 +46,14 @@ export interface PilotStatus {
   bestMs: number | null;
   pos: number | null;
   pilots: number;
+  /** Every pass in the order it was run; negative is a red light. */
+  times: number[];
+}
+
+/** The best time is the lowest valid one; red lights never count. */
+export function bestTime(times: number[]): number | null {
+  const valid = times.filter((ms) => ms >= 0);
+  return valid.length ? Math.min(...valid) : null;
 }
 
 export function parseStatus(json: unknown): PilotStatus & { saved: boolean } {
@@ -56,6 +64,9 @@ export function parseStatus(json: unknown): PilotStatus & { saved: boolean } {
     bestMs: num(o["best_ms"]),
     pos: num(o["pos"]),
     pilots: num(o["pilots"]) ?? 0,
+    times: Array.isArray(o["times"])
+      ? o["times"].filter((v): v is number => typeof v === "number")
+      : [],
     saved: o["saved"] === true,
   };
 }

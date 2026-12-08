@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { PilotGate } from "@/components/simulator/PilotGate";
+import { PilotPlaque } from "@/components/simulator/PilotPlaque";
 import { Ranking } from "@/components/simulator/Ranking";
 import { ResultCard, type PassCard } from "@/components/simulator/ResultCard";
 import { ShareDialog } from "@/components/simulator/ShareDialog";
@@ -714,6 +715,9 @@ function Index() {
               ) : (
                 <p>Você ainda não tem largada válida.</p>
               )}
+              {left === 0 && pilotStatus.data ? (
+                <PilotPlaque times={pilotStatus.data.times} />
+              ) : null}
               {left === 0 ? (
                 <p>Você usou suas {MAX_ATTEMPTS} tentativas. Obrigado por participar!</p>
               ) : (
