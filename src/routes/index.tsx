@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
   Flag,
@@ -22,6 +23,7 @@ import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { PilotGate } from "@/components/simulator/PilotGate";
 import { PilotPlaque } from "@/components/simulator/PilotPlaque";
 import { Ranking } from "@/components/simulator/Ranking";
+import { ResetRanking } from "@/components/simulator/ResetRanking";
 import { ResultCard, type PassCard } from "@/components/simulator/ResultCard";
 import { RpmGauge } from "@/components/simulator/RpmGauge";
 import { TreeScene } from "@/components/simulator/TreeScene";
@@ -34,7 +36,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { fetchPilotStatus, registerPass, useRankingLive } from "@/hooks/use-ranking";
+import { lovable } from "@/integrations/lovable-client";
 import { engineState } from "@/lib/engine";
+import { getPresenterAccess } from "@/lib/presenters.functions";
 import {
   MAX_ATTEMPTS,
   RANKING_SIZE,
@@ -64,6 +68,9 @@ const SHARE_DESCRIPTION =
   "Treino de largada do Arrancadão Sicredi 2027 com pinheiro Sportsman e suporte ao DualSense.";
 
 export const Route = createFileRoute("/")({
+  // `livre` is the presenters' practice mode: no name, nothing saved. It only opens for admins.
+  validateSearch: (s: Record<string, unknown>): { livre?: boolean } =>
+    s["livre"] === true || s["livre"] === "true" ? { livre: true } : {},
   head: () => ({
     meta: [
       { title: TITLE },
@@ -152,6 +159,26 @@ function Index() {
   const used = pilotStatus.data?.attempts ?? 0;
   const left = attemptsLeft(used);
 
+  // Presenters' practice: asked for by the link, granted only to a signed-in admin.
+  const { livre = false } = Route.useSearch();
+  const navigate = useNavigate();
+  const { data: session, isPending: sessionPending } = lovable.auth.useSession();
+  const fetchAccess = useServerFn(getPresenterAccess);
+  const access = useQuery({
+    queryKey: ["presenter-access"],
+    queryFn: () => fetchAccess(),
+    enabled: livre && !!session,
+    retry: false,
+  });
+  const free = livre && access.data?.allowed === true;
+  const freeRef = useRef(free);
+  freeRef.current = free;
+  const refused =
+    livre && ((!sessionPending && !session) || access.isError || access.data?.allowed === false);
+  useEffect(() => {
+    if (refused) void navigate({ to: "/apresentadores" });
+  }, [refused, navigate]);
+
   useEffect(() => {
     const onFullscreen = () => {
       if (!document.fullscreenElement) setPresenting(false);
@@ -171,7 +198,9 @@ function Index() {
   // No launch input while a dialog or overlay is up, or once the attempts are used.
   const blockedRef = useRef(true);
   blockedRef.current =
-    helpOpen || pilot === null || card !== null || rankingOpen || left === 0;
+    helpOpen ||
+    rankingOpen ||
+    (livre ? !free : pilot === null || card !== null || left === 0);
 
   const commit = useCallback((next: Run) => {
     runRef.current = next;
@@ -278,7 +307,7 @@ function Index() {
       commit(next);
       if (next.reaction === null) return;
       const reaction = next.reaction;
-      void savePass(toReactionMs(reaction));
+      if (!freeRef.current) void savePass(toReactionMs(reaction));
       attemptCount.current += 1;
       const id = attemptCount.current;
       setAttempts((list) => [
@@ -518,6 +547,12 @@ function Index() {
               </span>
             </div>
           )}
+          {free && (
+            <div className="pilot-chip">
+              <strong>Treino livre</strong>
+              <span>Não vale para o ranking</span>
+            </div>
+          )}
           <RpmGauge engine={engine} />
           <div className="touch-controls">
             <button
@@ -679,7 +714,25 @@ function Index() {
           </div>
         </div>
 
-        {pilot === null && (
+        {livre && !free && (
+          <div className="game-overlay" role="status">
+            <p>Verificando acesso…</p>
+          </div>
+        )}
+        {free && rankingOpen && (
+          <div className="game-overlay ranking-overlay" role="dialog" aria-label="Ranking">
+            <div className="ranking-side">
+              <img src={eventLogo.url} alt="Sicredi" />
+              <span className="result-pilot">Treino livre</span>
+              <p>Suas largadas não entram no ranking.</p>
+              <Button size="lg" onClick={() => setRankingOpen(false)}>
+                Voltar ao jogo
+              </Button>
+            </div>
+            <Ranking boardAction={<ResetRanking />} />
+          </div>
+        )}
+        {!livre && pilot === null && (
           <PilotGate
             key={savedName}
             initialName={savedName}
@@ -742,7 +795,7 @@ function Index() {
       </section>
 
       <section className="ranking-section">
-        <Ranking highlight={pilot} />
+        <Ranking highlight={pilot} {...(free ? { boardAction: <ResetRanking /> } : {})} />
       </section>
 
       <section className="history">

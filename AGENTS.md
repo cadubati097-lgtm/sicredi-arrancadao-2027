@@ -43,3 +43,5 @@ use the editor.
 - Sign-in uses Lovable Auth only for the presenters area (`/apresentadores`); the game stays public and never requires an account. Why: pilots at the event must play by typing a name only.
 - Admin rights live in `public.user_roles` and arrive through `public.invitations` redeemed in the sign-in hook (`src/lib/invitations.server.ts`). Why: presenters are invited by email before they have an account.
 - Resetting the ranking archives passes (`passes.archived_at`) through the `reset_ranking` database function, which checks the admin role itself; ranking, attempts and times ignore archived rows. Why: every pass stays saved, and the check cannot be skipped from the browser.
+- Presenters' practice is `/?livre=true`: `Index` grants it only when `getPresenterAccess` says admin, otherwise redirects to `/apresentadores`; in it nothing calls `register_pass`. Why: admins play without a name and must never touch the ranking.
+- The ranking reset UI is the self-contained `ResetRanking` component passed as `Ranking`'s `boardAction`. Why: it must render inside the fullscreen board, where dialogs are invisible.

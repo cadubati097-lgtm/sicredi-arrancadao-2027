@@ -1,15 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Play, RotateCcw } from "lucide-react";
+import { Play } from "lucide-react";
 import { useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { Ranking } from "@/components/simulator/Ranking";
+import { ResetRanking } from "@/components/simulator/ResetRanking";
 import { Button } from "@/components/ui/button";
 import { useRankingLive } from "@/hooks/use-ranking";
 import { lovable } from "@/integrations/lovable-client";
-import { getPresenterAccess, resetRanking } from "@/lib/presenters.functions";
+import { getPresenterAccess } from "@/lib/presenters.functions";
 
 const HERE = "/apresentadores";
 const LOCALE = "pt-BR";
@@ -89,11 +90,6 @@ function Presenters() {
             </Button>
           </>
         )}
-        <Button asChild size="lg" variant="secondary">
-          <Link to="/">
-            <Play /> Jogar
-          </Link>
-        </Button>
       </section>
     </main>
   );
@@ -101,27 +97,10 @@ function Presenters() {
 
 function SignedIn({ label, image }: { label: string; image: string | null }) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const [accountError, setAccountError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   useRankingLive();
   const fetchAccess = useServerFn(getPresenterAccess);
-  const reset = useServerFn(resetRanking);
   const access = useQuery({ queryKey: ["presenter-access"], queryFn: () => fetchAccess() });
-  const resetMutation = useMutation({
-    mutationFn: () => reset(),
-    onSuccess: (result) => {
-      setDone(
-        result.ok
-          ? "Ranking zerado."
-          : "Não foi possível zerar o ranking. Tente de novo.",
-      );
-      void queryClient.invalidateQueries({ queryKey: ["ranking"] });
-      void queryClient.invalidateQueries({ queryKey: ["presenter-access"] });
-    },
-    onError: () => setDone("Não foi possível zerar o ranking. Tente de novo."),
-  });
-
   return (
     <>
       <div className="presenter-user">
@@ -140,15 +119,7 @@ function SignedIn({ label, image }: { label: string; image: string | null }) {
         </p>
       ) : (
         <>
-          <Ranking
-            boardAction={
-              <ResetControl
-                pending={resetMutation.isPending}
-                status={done}
-                onConfirm={() => resetMutation.mutate()}
-              />
-            }
-          />
+          <Ranking boardAction={<ResetRanking />} />
           <p>
             Largadas valendo agora: <b>{access.data.passes}</b>
           </p>
@@ -156,11 +127,12 @@ function SignedIn({ label, image }: { label: string; image: string | null }) {
             Para zerar os tempos, abra o <b>Telão</b>: o botão fica discreto no canto inferior
             direito da tela cheia.
           </p>
-          {done ? (
-            <p role="status" className="presenter-done">
-              {done}
-            </p>
-          ) : null}
+          <Button asChild size="lg" variant="secondary">
+            <Link to="/" search={{ livre: true }}>
+              <Play /> Jogar sem nome
+            </Link>
+          </Button>
+          <p>O treino dos apresentadores não pede nome e não entra no ranking.</p>
         </>
       )}
       {accountError ? (
@@ -192,58 +164,6 @@ function SignedIn({ label, image }: { label: string; image: string | null }) {
           Sair
         </Button>
       </div>
-    </>
-  );
-}
-
-// Lives inside the big screen: a dialog would render outside the fullscreen element and stay hidden.
-function ResetControl({
-  pending,
-  status,
-  onConfirm,
-}: {
-  pending: boolean;
-  status: string | null;
-  onConfirm: () => void;
-}) {
-  const [asking, setAsking] = useState(false);
-  if (asking) {
-    return (
-      <div className="board-reset-confirm" role="group" aria-label="Zerar os tempos?">
-        <span>Zerar os tempos?</span>
-        <button
-          type="button"
-          className="is-danger"
-          onClick={() => {
-            setAsking(false);
-            onConfirm();
-          }}
-        >
-          Sim, zerar
-        </button>
-        <button type="button" onClick={() => setAsking(false)}>
-          Cancelar
-        </button>
-      </div>
-    );
-  }
-  return (
-    <>
-      {status ? (
-        <span role="status" className="board-reset-status">
-          {status}
-        </span>
-      ) : null}
-      <button
-        type="button"
-        className="board-reset"
-        aria-label="Zerar tempos"
-        title="Zerar tempos"
-        disabled={pending}
-        onClick={() => setAsking(true)}
-      >
-        <RotateCcw size={16} aria-hidden />
-      </button>
     </>
   );
 }
