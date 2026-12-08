@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Simulator structure
+- Start-sequence rules live in `src/lib/tree.ts` as pure functions taking timestamps; UI and audio only read them. Why: timing rules stay testable without a browser.
+- Images and sounds are CDN pointers (`src/assets/*.asset.json`, read `.url`). Why: keeps large media out of the repo.
+- 3D scene colors come from the `--scene-*` tokens in `src/styles.css`, resolved to rgb at runtime in `TreeScene.tsx`. Why: three.js cannot parse oklch.
