@@ -1794,6 +1794,60 @@ kbd {
   display: none;
 }
 
+/* Presenters' reset: discreet in the corner of the big screen, never fully hidden (touch has no hover). */
+.board-action {
+  position: absolute;
+  right: 1.5vw;
+  bottom: 1.5vh;
+  align-items: center;
+  gap: 10px;
+  display: flex;
+}
+.board-reset {
+  color: inherit;
+  opacity: 0.22;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px;
+  transition: opacity 0.2s;
+  display: grid;
+}
+.board-reset:hover,
+.board-reset:focus-visible {
+  opacity: 0.9;
+}
+.board-reset-status {
+  opacity: 0.7;
+  font-size: 13px;
+}
+.board-reset-confirm {
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+}
+.board-reset-confirm button {
+  cursor: pointer;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font: inherit;
+}
+.board-reset-confirm button.is-danger {
+  background: var(--destructive);
+  color: var(--destructive-foreground, #fff);
+}
+
 /* Pilot plaque: every pass and the best one */
 .pilot-plaque {
   background: var(--card);

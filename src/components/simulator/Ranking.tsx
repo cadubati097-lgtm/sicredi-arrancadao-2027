@@ -1,12 +1,19 @@
 import { Maximize, Medal, Minimize, Trophy } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 
 import { useRanking } from "@/hooks/use-ranking";
 import { RANKING_SIZE, cleanName, formatMs, patent } from "@/lib/ranking";
 
-export function Ranking({ highlight }: { highlight?: string | null }) {
+export function Ranking({
+  highlight,
+  boardAction,
+}: {
+  highlight?: string | null;
+  /** Shown only on the big screen, tucked in a corner (presenters' controls). */
+  boardAction?: ReactNode;
+}) {
   const { data, isLoading, isError } = useRanking();
   const me = highlight ? cleanName(highlight).toLowerCase() : null;
   // Big-screen mode: the ranking alone fills the display, for mirroring on the event screen.
@@ -80,6 +87,7 @@ export function Ranking({ highlight }: { highlight?: string | null }) {
           })}
         </ol>
       )}
+      {board && boardAction ? <div className="board-action">{boardAction}</div> : null}
     </div>
   );
 }

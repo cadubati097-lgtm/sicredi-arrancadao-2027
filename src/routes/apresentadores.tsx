@@ -6,17 +6,6 @@ import { useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { Ranking } from "@/components/simulator/Ranking";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useRankingLive } from "@/hooks/use-ranking";
 import { lovable } from "@/integrations/lovable-client";
@@ -149,32 +138,22 @@ function SignedIn({ label, image }: { label: string; image: string | null }) {
         </p>
       ) : (
         <>
-          <Ranking />
+          <Ranking
+            boardAction={
+              <ResetControl
+                pending={resetMutation.isPending}
+                status={done}
+                onConfirm={() => resetMutation.mutate()}
+              />
+            }
+          />
           <p>
             Largadas valendo agora: <b>{access.data.passes}</b>
           </p>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="lg" variant="destructive" disabled={resetMutation.isPending}>
-                <RotateCcw /> {resetMutation.isPending ? "Zerando…" : "Zerar ranking"}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Zerar o ranking?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  O ranking fica vazio e todos os pilotos voltam a ter todas as tentativas. As
-                  largadas atuais são arquivadas, não apagadas.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={() => resetMutation.mutate()}>
-                  Sim, zerar
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          <p>
+            Para zerar os tempos, abra o <b>Telão</b>: o botão fica discreto no canto inferior
+            direito da tela cheia.
+          </p>
           {done ? (
             <p role="status" className="presenter-done">
               {done}
@@ -211,6 +190,58 @@ function SignedIn({ label, image }: { label: string; image: string | null }) {
           Sair
         </Button>
       </div>
+    </>
+  );
+}
+
+// Lives inside the big screen: a dialog would render outside the fullscreen element and stay hidden.
+function ResetControl({
+  pending,
+  status,
+  onConfirm,
+}: {
+  pending: boolean;
+  status: string | null;
+  onConfirm: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (asking) {
+    return (
+      <div className="board-reset-confirm" role="group" aria-label="Zerar os tempos?">
+        <span>Zerar os tempos?</span>
+        <button
+          type="button"
+          className="is-danger"
+          onClick={() => {
+            setAsking(false);
+            onConfirm();
+          }}
+        >
+          Sim, zerar
+        </button>
+        <button type="button" onClick={() => setAsking(false)}>
+          Cancelar
+        </button>
+      </div>
+    );
+  }
+  return (
+    <>
+      {status ? (
+        <span role="status" className="board-reset-status">
+          {status}
+        </span>
+      ) : null}
+      <button
+        type="button"
+        className="board-reset"
+        aria-label="Zerar tempos"
+        title="Zerar tempos"
+        disabled={pending}
+        onClick={() => setAsking(true)}
+      >
+        <RotateCcw size={16} aria-hidden />
+      </button>
     </>
   );
 }
