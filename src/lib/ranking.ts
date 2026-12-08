@@ -1,6 +1,6 @@
 // Ranking rules shared by the UI; the database enforces the same limits in register_pass.
 export const MAX_ATTEMPTS = 3;
-export const RANKING_SIZE = 50;
+export const RANKING_SIZE = 5;
 
 export function cleanName(raw: string): string {
   return raw.trim().replace(/\s+/g, " ");
@@ -34,6 +34,18 @@ export function patent(pos: number | null): { label: string; tone: PatentTone } 
   if (pos === 2) return { label: "VICE-CAMPEÃO", tone: "silver" };
   if (pos === 3) return { label: "3º LUGAR", tone: "bronze" };
   return null;
+}
+
+const ESTIMATE_STEPS = [1000, 500, 200, 100, 50, 20, 10];
+
+/**
+ * Pilots outside the ranking see a rounded-down estimate instead of an exact place:
+ * 73rd reads "+50". Just outside the ranking it reads "+5".
+ */
+export function estimatePosition(pos: number): string | null {
+  if (pos <= RANKING_SIZE) return null;
+  const step = ESTIMATE_STEPS.find((s) => pos > s && s > RANKING_SIZE) ?? RANKING_SIZE;
+  return `+${step}`;
 }
 
 export interface PilotStatus {

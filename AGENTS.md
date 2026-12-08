@@ -39,3 +39,4 @@ use the editor.
 - Ranking rules shared with the UI (attempt limit, name check, ms rounding) live in `src/lib/ranking.ts` and mirror the SQL. Why: one place to change, covered by tests.
 - Index re-renders per frame only while a run is prestaged or in countdown, and `TreeScene` draws on demand from a memoized `lights` prop. Why: weak phones stutter on a constant 60 fps React + three.js loop.
 - Finger input on the two-step button uses native non-passive touch listeners; a `touchcancel` aborts the run without saving a pass. Why: system gestures (screenshot, long-press menu) must not burn an attempt.
+- The tree body and sign are drawn on a canvas (`useArtwork` in `TreeScene.tsx`) and used as textures, not image files. Why: lettering and edges stay sharp on any screen, even without antialiasing.

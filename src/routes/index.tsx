@@ -36,7 +36,14 @@ import {
 } from "@/components/ui/dialog";
 import { fetchPilotStatus, registerPass, useRankingLive } from "@/hooks/use-ranking";
 import { engineState } from "@/lib/engine";
-import { MAX_ATTEMPTS, attemptsLeft, formatMs, toReactionMs } from "@/lib/ranking";
+import {
+  MAX_ATTEMPTS,
+  RANKING_SIZE,
+  attemptsLeft,
+  estimatePosition,
+  formatMs,
+  toReactionMs,
+} from "@/lib/ranking";
 import {
   MAX_DELAY,
   MIN_DELAY,
@@ -521,7 +528,7 @@ function Index() {
               }}
             >
               <Trophy size={18} />
-              TOP 50
+              TOP {RANKING_SIZE}
             </button>
             <button
               type="button"
@@ -700,7 +707,11 @@ function Index() {
               {pilotStatus.data?.bestMs != null ? (
                 <p>
                   Seu melhor tempo: <b>{formatMs(pilotStatus.data.bestMs)} s</b>
-                  {pilotStatus.data.pos !== null ? ` · ${pilotStatus.data.pos}º lugar` : ""}
+                  {pilotStatus.data.pos === null
+                    ? ""
+                    : estimatePosition(pilotStatus.data.pos)
+                      ? ` · posição estimada ${estimatePosition(pilotStatus.data.pos)}`
+                      : ` · ${pilotStatus.data.pos}º lugar`}
                 </p>
               ) : (
                 <p>Você ainda não tem largada válida.</p>
