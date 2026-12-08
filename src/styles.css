@@ -2067,6 +2067,7 @@ kbd {
   font-family: var(--font-mono);
 }
 .presenter-card > button,
+.presenter-card > a,
 .presenter-card .ranking {
   width: 100%;
 }

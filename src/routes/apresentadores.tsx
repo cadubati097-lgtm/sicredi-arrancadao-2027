@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { RotateCcw } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import { useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
@@ -89,9 +89,11 @@ function Presenters() {
             </Button>
           </>
         )}
-        <Link to="/" className="presenter-back">
-          Voltar ao jogo
-        </Link>
+        <Button asChild size="lg" variant="secondary">
+          <Link to="/">
+            <Play /> Jogar
+          </Link>
+        </Button>
       </section>
     </main>
   );
