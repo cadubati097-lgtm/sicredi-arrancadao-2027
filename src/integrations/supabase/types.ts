@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_links: {
+        Row: {
+          created_at: string
+          key_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          key_hash: string
+        }
+        Update: {
+          created_at?: string
+          key_hash?: string
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           created_at: string
@@ -94,6 +110,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_key_valid: { Args: { p_key: string }; Returns: boolean }
       get_ranking: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -117,6 +134,7 @@ export type Database = {
         Returns: Json
       }
       reset_ranking: { Args: Record<PropertyKey, never>; Returns: number }
+      reset_ranking_with_key: { Args: { p_key: string }; Returns: number }
     }
     Enums: {
       app_role: "admin"

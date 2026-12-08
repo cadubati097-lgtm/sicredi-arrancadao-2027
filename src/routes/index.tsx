@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
   Flag,
@@ -36,9 +35,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { fetchPilotStatus, registerPass, useRankingLive } from "@/hooks/use-ranking";
-import { lovable } from "@/integrations/lovable-client";
 import { engineState } from "@/lib/engine";
-import { getPresenterAccess } from "@/lib/presenters.functions";
+import { checkAdminKey, readAdminKey } from "@/lib/admin-key";
 import {
   MAX_ATTEMPTS,
   RANKING_SIZE,
@@ -68,9 +66,15 @@ const SHARE_DESCRIPTION =
   "Treino de largada do Arrancadão Sicredi 2027 com pinheiro Sportsman e suporte ao DualSense.";
 
 export const Route = createFileRoute("/")({
-  // `livre` is the presenters' practice mode: no name, nothing saved. It only opens for admins.
-  validateSearch: (s: Record<string, unknown>): { livre?: boolean } =>
-    s["livre"] === true || s["livre"] === "true" ? { livre: true } : {},
+  // `livre` is the presenters' practice mode: no name, nothing saved. It only opens with the
+  // secret code of the admin link (`chave`).
+  validateSearch: (s: Record<string, unknown>): { livre?: boolean; chave?: string } => {
+    const chave = readAdminKey(s["chave"]);
+    return {
+      ...(s["livre"] === true || s["livre"] === "true" ? { livre: true } : {}),
+      ...(chave ? { chave } : {}),
+    };
+  },
   head: () => ({
     meta: [
       { title: TITLE },
@@ -159,25 +163,22 @@ function Index() {
   const used = pilotStatus.data?.attempts ?? 0;
   const left = attemptsLeft(used);
 
-  // Presenters' practice: asked for by the link, granted only to a signed-in admin.
-  const { livre = false } = Route.useSearch();
+  // Presenters' practice: asked for by the link, granted only when its secret code is right.
+  const { livre = false, chave } = Route.useSearch();
   const navigate = useNavigate();
-  const { data: session, isPending: sessionPending } = lovable.auth.useSession();
-  const fetchAccess = useServerFn(getPresenterAccess);
   const access = useQuery({
-    queryKey: ["presenter-access"],
-    queryFn: () => fetchAccess(),
-    enabled: livre && !!session,
+    queryKey: ["admin-access", chave],
+    queryFn: () => checkAdminKey(chave ?? ""),
+    enabled: livre && !!chave,
     retry: false,
   });
-  const free = livre && access.data?.allowed === true;
+  const free = livre && !!chave && access.data === true;
   const freeRef = useRef(free);
   freeRef.current = free;
-  const refused =
-    livre && ((!sessionPending && !session) || access.isError || access.data?.allowed === false);
+  const refused = livre && (!chave || access.isError || access.data === false);
   useEffect(() => {
-    if (refused) void navigate({ to: "/apresentadores" });
-  }, [refused, navigate]);
+    if (refused) void navigate({ to: "/apresentadores", search: chave ? { chave } : {} });
+  }, [refused, navigate, chave]);
 
   useEffect(() => {
     const onFullscreen = () => {
@@ -729,7 +730,7 @@ function Index() {
                 Voltar ao jogo
               </Button>
             </div>
-            <Ranking boardAction={<ResetRanking />} />
+            <Ranking boardAction={<ResetRanking adminKey={chave ?? ""} />} />
           </div>
         )}
         {!livre && pilot === null && (
@@ -795,7 +796,7 @@ function Index() {
       </section>
 
       <section className="ranking-section">
-        <Ranking highlight={pilot} {...(free ? { boardAction: <ResetRanking /> } : {})} />
+        <Ranking highlight={pilot} {...(free ? { boardAction: <ResetRanking adminKey={chave ?? ""} /> } : {})} />
       </section>
 
       <section className="history">

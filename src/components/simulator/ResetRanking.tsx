@@ -1,26 +1,23 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 
-import { resetRanking } from "@/lib/presenters.functions";
+import { resetRankingWithKey } from "@/lib/admin-key";
 
 /**
  * Presenters' reset, shown inside the big-screen ranking. The confirmation is inline because a
- * dialog would render outside the fullscreen element and stay hidden. The server checks the role.
+ * dialog would render outside the fullscreen element and stay hidden. The database checks the code.
  */
-export function ResetRanking() {
+export function ResetRanking({ adminKey }: { adminKey: string }) {
   const queryClient = useQueryClient();
-  const reset = useServerFn(resetRanking);
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const failed = "Não foi possível zerar o ranking. Tente de novo.";
   const mutation = useMutation({
-    mutationFn: () => reset(),
-    onSuccess: (result) => {
-      setStatus(result.ok ? "Ranking zerado." : failed);
+    mutationFn: () => resetRankingWithKey(adminKey),
+    onSuccess: () => {
+      setStatus("Ranking zerado.");
       void queryClient.invalidateQueries({ queryKey: ["ranking"] });
-      void queryClient.invalidateQueries({ queryKey: ["presenter-access"] });
     },
     onError: () => setStatus(failed),
   });

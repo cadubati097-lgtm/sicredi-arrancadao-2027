@@ -29,6 +29,13 @@
       "when": 1796756876514,
       "tag": "0003_presenters_and_ranking_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796759583910,
+      "tag": "0004_admin_link_key",
+      "breakpoints": true
     }
   ]
 }

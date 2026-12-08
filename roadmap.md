@@ -13,4 +13,4 @@
 - [x] Retirar o compartilhar por QR code
 - [x] Depois do nome, ir direto para o jogo em tela cheia
 - [x] Zerar ranking em área restrita (/apresentadores), liberada para carloseduardobatista486@gmail.com
-- [ ] Liberar os e-mails dos outros apresentadores (depende do usuário informar)
+- [x] Link de admin sem e-mail: abre com código secreto, joga sem salvar e zera o ranking
