@@ -6,17 +6,19 @@ import {
   History,
   Maximize,
   Minimize,
+  QrCode,
+  RotateCcw,
+  Smartphone,
   Settings2,
   Target,
   Timer,
   Trash2,
-  Volume2,
-  VolumeX,
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
+import { ShareDialog } from "@/components/simulator/ShareDialog";
 import { RpmGauge } from "@/components/simulator/RpmGauge";
 import { TreeScene } from "@/components/simulator/TreeScene";
 import { Button } from "@/components/ui/button";
@@ -27,7 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { EngineAudio, engineState } from "@/lib/engine-audio";
+import { engineState } from "@/lib/engine";
 import {
   MAX_DELAY,
   MIN_DELAY,
@@ -42,7 +44,7 @@ import {
 
 const TITLE = "Arrancadão Sicredi 2027 — Simulador de arrancada";
 const DESCRIPTION =
-  "Arrancadão Sicredi 2027: pinheiro Sportsman, conta-giros e som de arrancada com controle de PS5.";
+  "Arrancadão Sicredi 2027: pinheiro Sportsman e conta-giros, no celular ou com controle de PS5.";
 const SHARE_DESCRIPTION =
   "Treino de largada do Arrancadão Sicredi 2027 com pinheiro Sportsman e suporte ao DualSense.";
 
@@ -69,6 +71,16 @@ interface Attempt {
   time: string;
 }
 
+type LockableOrientation = ScreenOrientation & {
+  lock?: (orientation: "landscape") => Promise<void>;
+};
+
+// Phones only allow landscape lock while in fullscreen; where it is refused the rotate hint covers it.
+async function lockLandscape() {
+  const orientation = screen.orientation as LockableOrientation | undefined;
+  await orientation?.lock?.("landscape").catch(() => undefined);
+}
+
 const NO_INPUT: Record<InputSource, boolean> = { keyboard: false, pointer: false, gamepad: false };
 
 function Index() {
@@ -78,51 +90,29 @@ function Index() {
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const attemptCount = useRef(0);
   const [padStatus, setPadStatus] = useState<PadStatus>("none");
-  const audio = useRef<EngineAudio | null>(null);
-  const [soundOn, setSoundOn] = useState(true);
-  const soundOnRef = useRef(soundOn);
-  soundOnRef.current = soundOn;
-
-  const unlockAudio = useCallback(() => {
-    if (!soundOnRef.current) return;
-    const engine = audio.current ?? new EngineAudio();
-    audio.current = engine;
-    void engine.unlock();
-  }, []);
-
-  const toggleSound = useCallback(() => {
-    const next = !soundOnRef.current;
-    soundOnRef.current = next;
-    setSoundOn(next);
-    if (next) unlockAudio();
-    else audio.current?.setMuted(true);
-  }, [unlockAudio]);
-
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.hidden) void audio.current?.suspend();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      void audio.current?.destroy();
-    };
-  }, []);
-
   const layoutRef = useRef<HTMLElement | null>(null);
   const [presenting, setPresenting] = useState(false);
 
   const exitPresentation = useCallback(async () => {
     if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined);
+    (screen.orientation as ScreenOrientation | undefined)?.unlock?.();
     setPresenting(false);
   }, []);
 
   const enterPresentation = useCallback(async () => {
-    unlockAudio();
     setPresenting(true);
     const el = layoutRef.current;
     if (el?.requestFullscreen) await el.requestFullscreen().catch(() => undefined);
-  }, [unlockAudio]);
+    await lockLandscape();
+  }, []);
+
+  // Phones get a tap-to-start screen: browsers only allow fullscreen after a touch.
+  const [touchDevice, setTouchDevice] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  useEffect(() => {
+    setTouchDevice(window.matchMedia("(pointer: coarse)").matches);
+  }, []);
 
   useEffect(() => {
     const onFullscreen = () => {
@@ -141,12 +131,11 @@ function Index() {
 
   const [helpOpen, setHelpOpen] = useState(false);
   const helpOpenRef = useRef(helpOpen);
-  helpOpenRef.current = helpOpen;
+  helpOpenRef.current = helpOpen || shareOpen;
 
   const commit = useCallback((next: Run) => {
     runRef.current = next;
     setRun(next);
-    audio.current?.update(engineState(next, performance.now()));
   }, []);
 
   const inputs = useRef({ ...NO_INPUT });
@@ -155,7 +144,6 @@ function Index() {
   const reset = useCallback(() => {
     inputs.current = { ...NO_INPUT };
     holding.current = false;
-    audio.current?.stop();
     commit(idleRun());
   }, [commit]);
 
@@ -217,7 +205,6 @@ function Index() {
         if (next !== runRef.current) commit(next);
       }
       prev = buttons;
-      audio.current?.update(engineState(runRef.current, t), !helpOpenRef.current);
       setNow(t);
       frame = requestAnimationFrame(tick);
     };
@@ -226,7 +213,6 @@ function Index() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (helpOpenRef.current || e.repeat || e.target instanceof HTMLInputElement) return;
       if (["Space", "Enter", "KeyR"].includes(e.code)) e.preventDefault();
-      if (e.code === "Space" || e.code === "Enter") unlockAudio();
       if (e.code === "Space") setInput("keyboard", true);
       if (e.code === "Enter" || e.code === "KeyR") reset();
     };
@@ -246,7 +232,7 @@ function Index() {
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
-  }, [setInput, commit, reset, unlockAudio]);
+  }, [setInput, commit, reset]);
 
   const valid = attempts.filter((a) => a.reaction >= 0);
   const best = valid.length ? Math.min(...valid.map((a) => a.reaction)) : null;
@@ -306,11 +292,11 @@ function Index() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label={soundOn ? "Desativar som do motor" : "Ativar som do motor"}
-            title={soundOn ? "Som do motor ativado" : "Ativar som do motor"}
-            onClick={toggleSound}
+            aria-label="Compartilhar por QR code"
+            title="Jogar pelo celular · QR code"
+            onClick={() => setShareOpen(true)}
           >
-            {soundOn ? <Volume2 /> : <VolumeX />}
+            <QrCode />
           </Button>
           <Button
             variant="ghost"
@@ -350,6 +336,42 @@ function Index() {
           <div className="scene-status">{status}</div>
           <TreeScene run={run} now={now} />
           <RpmGauge engine={engine} />
+          <div className="touch-controls">
+            <button
+              type="button"
+              className="reset-button"
+              aria-label="Reiniciar largada"
+              onClick={reset}
+            >
+              <RotateCcw size={18} />
+              RESET
+            </button>
+            <button
+              type="button"
+              className={`two-step-button ${holding.current ? "held" : ""}`}
+              aria-label="Two-step: segure para alinhar e solte para largar"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // Capture is a nicety for mice; touch already keeps the pointer on the button.
+                }
+                setInput("pointer", true);
+              }}
+              onPointerUp={() => setInput("pointer", false)}
+              onPointerCancel={() => setInput("pointer", false)}
+              onContextMenu={(e) => e.preventDefault()}
+            >
+              <strong>TWO-STEP</strong>
+              <span>{holding.current ? "Solte no verde" : "Segure"}</span>
+            </button>
+          </div>
+          <div className="rotate-hint" aria-hidden={!presenting}>
+            <Smartphone size={44} />
+            <strong>Deite o celular</strong>
+            <span>O jogo funciona com a tela na horizontal.</span>
+          </div>
           <div className={`presentation-reaction ${tone}`} aria-live="polite">
             <span>REAÇÃO</span>
             <strong>
@@ -526,6 +548,28 @@ function Index() {
         </span>
       </footer>
 
+      {touchDevice && !started && (
+        <div className="mobile-start">
+          <img src={eventLogo.url} alt="Sicredi" />
+          <strong>Arrancadão 2027</strong>
+          <p>Deite o celular, segure o TWO-STEP e solte no verde.</p>
+          <Button
+            size="lg"
+            onClick={() => {
+              setStarted(true);
+              void enterPresentation();
+            }}
+          >
+            <Maximize /> Jogar em tela cheia
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setShareOpen(true)}>
+            <QrCode /> Compartilhar por QR code
+          </Button>
+        </div>
+      )}
+
+      <ShareDialog open={shareOpen} onOpenChange={setShareOpen} />
+
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent>
           <DialogHeader>
@@ -536,8 +580,6 @@ function Index() {
             Conecte o controle por USB ou Bluetooth e pressione qualquer botão com esta página
             aberta. Use Chrome ou Edge atualizado. O controle precisa ser reconhecido com mapeamento
             padrão pelo navegador; recursos adaptativos e vibração não fazem parte deste treino.
-            Para ouvir o motor usando somente o controle, clique uma vez no botão de volume antes de
-            começar.
           </div>
           <div className="mapping-list">
             <span>

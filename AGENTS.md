@@ -31,5 +31,7 @@ use the editor.
 
 ## Simulator structure
 - Start-sequence rules live in `src/lib/tree.ts` as pure functions taking timestamps; UI and audio only read them. Why: timing rules stay testable without a browser.
-- Images and sounds are CDN pointers (`src/assets/*.asset.json`, read `.url`). Why: keeps large media out of the repo.
+- Images are CDN pointers (`src/assets/*.asset.json`, read `.url`). Why: keeps large media out of the repo.
 - 3D scene colors come from the `--scene-*` tokens in `src/styles.css`, resolved to rgb at runtime in `TreeScene.tsx`. Why: three.js cannot parse oklch.
+- Touch play enters fullscreen from the tap-to-start screen (`.mobile-start`), never on load. Why: browsers refuse fullscreen and orientation lock without a user gesture.
+- Anything usable while playing on a phone lives inside the `.training-layout` section. Why: it is the fullscreen element, so nodes outside it are invisible in fullscreen.

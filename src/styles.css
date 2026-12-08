@@ -1170,3 +1170,203 @@ kbd {
     font-size: 32px;
   }
 }
+
+/* Touch play: two-step and reset buttons, phone start screen, share dialog */
+:root {
+  --shadow-control: 0 10px 30px oklch(0% 0 0/0.55);
+}
+.touch-controls {
+  z-index: 4;
+  align-items: flex-end;
+  gap: 12px;
+  display: flex;
+  position: absolute;
+  bottom: 18px;
+  right: 18px;
+}
+.two-step-button,
+.reset-button {
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  box-shadow: var(--shadow-control);
+  border-radius: 50%;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+}
+.two-step-button {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 4px solid var(--scene-dark);
+  width: 124px;
+  height: 124px;
+  gap: 2px;
+  transition: transform 0.08s;
+}
+.two-step-button strong {
+  font: italic 800 19px var(--font-sans);
+  line-height: 1;
+}
+.two-step-button span {
+  font: 500 10px var(--font-mono);
+  text-transform: uppercase;
+}
+.two-step-button.held {
+  background: var(--amber);
+  transform: scale(0.94);
+}
+.reset-button {
+  background: var(--scene-label-surface);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  width: 62px;
+  height: 62px;
+  gap: 3px;
+  font: 500 9px var(--font-mono);
+}
+.reset-button:active {
+  background: var(--secondary);
+}
+.presentation-mode {
+  touch-action: manipulation;
+}
+.presentation-mode .action-bar {
+  /* An absolute grid item is positioned inside its grid area, so pin it to the scene's cell. */
+  grid-area: 1 / 1;
+  top: 16px;
+  bottom: auto;
+}
+.rotate-hint {
+  display: none;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .presentation-mode .rotate-hint {
+    z-index: 6;
+    background: var(--background);
+    text-align: center;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 24px;
+    display: flex;
+    position: absolute;
+    inset: 0;
+  }
+  .rotate-hint svg {
+    color: var(--primary);
+    transform: rotate(90deg);
+  }
+  .rotate-hint strong {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .rotate-hint span {
+    color: var(--muted-foreground);
+    font-size: 14px;
+  }
+}
+@media (height<=520px) and (orientation: landscape) {
+  .presentation-mode .presentation-reaction {
+    min-width: 0;
+    top: 12%;
+    bottom: auto;
+    right: 76px;
+  }
+  .presentation-reaction span {
+    font-size: 13px;
+  }
+  .presentation-reaction strong {
+    font-size: 40px;
+    line-height: 1.15;
+  }
+  .presentation-reaction small {
+    font-size: 15px;
+  }
+  .two-step-button {
+    width: 112px;
+    height: 112px;
+  }
+}
+@media (width<=640px) {
+  .touch-controls {
+    bottom: 12px;
+    right: 12px;
+  }
+  .two-step-button {
+    width: 100px;
+    height: 100px;
+  }
+  .two-step-button strong {
+    font-size: 16px;
+  }
+  .reset-button {
+    width: 54px;
+    height: 54px;
+  }
+}
+.mobile-start {
+  z-index: 40;
+  background: var(--background);
+  text-align: center;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  display: flex;
+  position: fixed;
+  inset: 0;
+}
+.mobile-start img {
+  object-fit: contain;
+  width: 220px;
+  height: 58px;
+}
+.mobile-start strong {
+  font-size: 28px;
+  font-weight: 600;
+}
+.mobile-start p {
+  color: var(--muted-foreground);
+  max-width: 300px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.share-qr {
+  background: var(--scene-white);
+  border-radius: 8px;
+  align-self: center;
+  justify-self: center;
+  padding: 10px;
+  line-height: 0;
+}
+.share-qr svg {
+  width: min(240px, 60vw);
+  height: auto;
+}
+.share-warning {
+  color: var(--amber);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.share-link {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  display: grid;
+}
+.share-link span {
+  color: var(--muted-foreground);
+  font: 11px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}

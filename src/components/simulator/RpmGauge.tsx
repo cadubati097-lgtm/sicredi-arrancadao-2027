@@ -1,5 +1,5 @@
 import gaugeImage from "@/assets/gauge-final.png.asset.json";
-import type { EngineState } from "@/lib/engine-audio";
+import type { EngineState } from "@/lib/engine";
 
 const CX = 523;
 const CY = 320;
