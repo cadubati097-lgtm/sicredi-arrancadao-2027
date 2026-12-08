@@ -7,7 +7,6 @@ import {
   History,
   Maximize,
   Minimize,
-  QrCode,
   RotateCcw,
   Smartphone,
   Settings2,
@@ -24,7 +23,6 @@ import { PilotGate } from "@/components/simulator/PilotGate";
 import { PilotPlaque } from "@/components/simulator/PilotPlaque";
 import { Ranking } from "@/components/simulator/Ranking";
 import { ResultCard, type PassCard } from "@/components/simulator/ResultCard";
-import { ShareDialog } from "@/components/simulator/ShareDialog";
 import { RpmGauge } from "@/components/simulator/RpmGauge";
 import { TreeScene } from "@/components/simulator/TreeScene";
 import { Button } from "@/components/ui/button";
@@ -126,7 +124,6 @@ function Index() {
   }, []);
 
   // Phones get a tap-to-start screen: browsers only allow fullscreen after a touch.
-  const [shareOpen, setShareOpen] = useState(false);
   const [savedName, setSavedName] = useState("");
   useEffect(() => {
     try {
@@ -174,7 +171,7 @@ function Index() {
   // No launch input while a dialog or overlay is up, or once the attempts are used.
   const blockedRef = useRef(true);
   blockedRef.current =
-    helpOpen || shareOpen || pilot === null || card !== null || rankingOpen || left === 0;
+    helpOpen || pilot === null || card !== null || rankingOpen || left === 0;
 
   const commit = useCallback((next: Run) => {
     runRef.current = next;
@@ -479,15 +476,6 @@ function Index() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Compartilhar por QR code"
-            title="Jogar pelo celular · QR code"
-            onClick={() => setShareOpen(true)}
-          >
-            <QrCode />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
             aria-label="Configurar controle"
             title="Controle e comandos"
             onClick={() => setHelpOpen(true)}
@@ -698,7 +686,6 @@ function Index() {
             busy={gateBusy}
             error={gateError}
             onSubmit={(name) => void enterGame(name)}
-            onShare={() => setShareOpen(true)}
           />
         )}
         {pilot !== null && card !== null && !rankingOpen && (
@@ -827,7 +814,6 @@ function Index() {
         </span>
       </footer>
 
-      <ShareDialog open={shareOpen} onOpenChange={setShareOpen} />
 
       <Dialog open={helpOpen} onOpenChange={setHelpOpen}>
         <DialogContent>

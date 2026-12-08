@@ -1,7 +1,7 @@
 # Roadmap
-- [x] Jogo pelo celular: botão two-step, reset, tela cheia deitado, QR code
+- [x] Jogo pelo celular: botão two-step, reset, tela cheia deitado
 - [x] Retirar o som do jogo
-- [ ] Publicar o jogo para o QR code abrir para outras pessoas (depende do usuário)
+- [ ] Publicar o jogo para as mudanças chegarem ao endereço público (depende do usuário)
 - [x] Corrigir falhas do two-step no celular (resultado que some, gesto de print)
 - [x] Ranking top 5 ao vivo com nome completo, 3 tentativas e cartão de resultado
 - [x] Deixar o jogo leve para celulares fracos
@@ -10,3 +10,4 @@
 - [x] Telão sem botão de sair visível (sai pelo próprio navegador)
 - [x] Plaquinha final do piloto: tempo 1, 2, 3 e melhor tempo
 - [x] Tela inicial nas cores do Sicredi
+- [x] Retirar o compartilhar por QR code

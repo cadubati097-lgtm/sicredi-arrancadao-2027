@@ -1171,7 +1171,7 @@ kbd {
   }
 }
 
-/* Touch play: two-step and reset buttons, phone start screen, share dialog */
+/* Touch play: two-step and reset buttons, phone start screen */
 :root {
   --shadow-control: 0 10px 30px oklch(0% 0 0/0.55);
 }
@@ -1336,39 +1336,6 @@ kbd {
   margin: 0 0 8px;
   font-size: 14px;
   line-height: 1.5;
-}
-.share-qr {
-  background: var(--scene-white);
-  border-radius: 8px;
-  align-self: center;
-  justify-self: center;
-  padding: 10px;
-  line-height: 0;
-}
-.share-qr svg {
-  width: min(240px, 60vw);
-  height: auto;
-}
-.share-warning {
-  color: var(--amber);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px 12px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.share-link {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  display: grid;
-}
-.share-link span {
-  color: var(--muted-foreground);
-  font: 11px var(--font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
 }
 
 /* Ranking, pilot name screen and result card */
@@ -1975,9 +1942,6 @@ kbd {
   border-radius: 10px;
   height: 50px;
   font-size: 16px;
-}
-.pilot-gate .gate-form > button[type="button"] {
-  color: var(--sicredi-green-deep);
 }
 .pilot-gate .ranking {
   box-shadow: var(--shadow-gate);

@@ -1,4 +1,4 @@
-import { Maximize, QrCode } from "lucide-react";
+import { Maximize } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
@@ -11,10 +11,9 @@ interface Props {
   busy: boolean;
   error: string | null;
   onSubmit: (name: string) => void;
-  onShare: () => void;
 }
 
-export function PilotGate({ initialName, busy, error, onSubmit, onShare }: Props) {
+export function PilotGate({ initialName, busy, error, onSubmit }: Props) {
   const [name, setName] = useState(initialName);
   const [touched, setTouched] = useState(false);
   const valid = isFullName(name);
@@ -65,9 +64,6 @@ export function PilotGate({ initialName, busy, error, onSubmit, onShare }: Props
         ) : null}
         <Button type="submit" size="lg" disabled={busy}>
           <Maximize /> {busy ? "Entrando…" : "Jogar em tela cheia"}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onShare}>
-          <QrCode /> Compartilhar por QR code
         </Button>
       </form>
       <Ranking />
