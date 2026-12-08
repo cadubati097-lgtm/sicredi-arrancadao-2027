@@ -111,7 +111,7 @@ function SignedIn({ label, image }: { label: string; image: string | null }) {
     onSuccess: (result) => {
       setDone(
         result.ok
-          ? `Ranking zerado: ${result.archived} ${result.archived === 1 ? "largada arquivada" : "largadas arquivadas"}.`
+          ? "Ranking zerado."
           : "Não foi possível zerar o ranking. Tente de novo.",
       );
       void queryClient.invalidateQueries({ queryKey: ["ranking"] });
