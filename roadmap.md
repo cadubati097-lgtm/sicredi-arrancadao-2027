@@ -11,3 +11,6 @@
 - [x] Plaquinha final do piloto: tempo 1, 2, 3 e melhor tempo
 - [x] Tela inicial nas cores do Sicredi
 - [x] Retirar o compartilhar por QR code
+- [x] Depois do nome, ir direto para o jogo em tela cheia
+- [x] Zerar ranking em área restrita (/apresentadores), liberada para carloseduardobatista486@gmail.com
+- [ ] Liberar os e-mails dos outros apresentadores (depende do usuário informar)

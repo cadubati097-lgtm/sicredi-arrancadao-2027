@@ -14,8 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      invitations: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          used_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          used_at?: string | null
+        }
+        Relationships: []
+      }
       passes: {
         Row: {
+          archived_at: string | null
           created_at: string
           id: string
           pilot_key: string
@@ -24,6 +50,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           pilot_key: string
@@ -31,11 +58,34 @@ export type Database = {
           reaction_ms: number
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           pilot_key?: string
           pilot_name?: string
           reaction_ms?: number
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
         }
         Relationships: []
       }
@@ -53,15 +103,23 @@ export type Database = {
           pos: number
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       pilot_key: { Args: { p_name: string }; Returns: string }
       pilot_status: { Args: { p_name: string }; Returns: Json }
       register_pass: {
         Args: { p_name: string; p_reaction_ms: number }
         Returns: Json
       }
+      reset_ranking: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -188,6 +246,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const

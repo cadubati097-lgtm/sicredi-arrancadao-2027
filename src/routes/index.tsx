@@ -225,7 +225,7 @@ function Index() {
   const enterGame = useCallback(
     async (name: string) => {
       // Must run inside the tap: browsers refuse fullscreen after an await.
-      if (window.matchMedia("(pointer: coarse)").matches) void enterPresentation();
+      void enterPresentation();
       setGateBusy(true);
       setGateError(null);
       try {

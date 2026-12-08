@@ -40,3 +40,6 @@ use the editor.
 - Index re-renders per frame only while a run is prestaged or in countdown, and `TreeScene` draws on demand from a memoized `lights` prop. Why: weak phones stutter on a constant 60 fps React + three.js loop.
 - Finger input on the two-step button uses native non-passive touch listeners; a `touchcancel` aborts the run without saving a pass. Why: system gestures (screenshot, long-press menu) must not burn an attempt.
 - The tree body and sign are drawn on a canvas (`useArtwork` in `TreeScene.tsx`) and used as textures, not image files. Why: lettering and edges stay sharp on any screen, even without antialiasing.
+- Sign-in uses Lovable Auth only for the presenters area (`/apresentadores`); the game stays public and never requires an account. Why: pilots at the event must play by typing a name only.
+- Admin rights live in `public.user_roles` and arrive through `public.invitations` redeemed in the sign-in hook (`src/lib/invitations.server.ts`). Why: presenters are invited by email before they have an account.
+- Resetting the ranking archives passes (`passes.archived_at`) through the `reset_ranking` database function, which checks the admin role itself; ranking, attempts and times ignore archived rows. Why: every pass stays saved, and the check cannot be skipped from the browser.

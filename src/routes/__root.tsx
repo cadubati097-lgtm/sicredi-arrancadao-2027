@@ -1,3 +1,4 @@
+import { AuthSessionProvider } from "@lovable.dev/lovable-auth-js";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -8,7 +9,10 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import { useEffect, type ReactNode } from "react";
+
+import { lovable } from "@/integrations/lovable-client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -73,7 +77,23 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+// The client session only: it is rendered into the page, so it must never hold the session token.
+const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  const { lovable: lovableServer } = await import("@/integrations/lovable.server");
+  setResponseHeader("Cache-Control", "private, no-store");
+  const request = getRequest();
+  return request ? lovableServer.auth.getClientSession({ request }) : null;
+});
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
+  beforeLoad: async () => ({
+    session: await getClientSessionFn().catch((error) => {
+      console.error("Failed to load the session", error);
+      return null;
+    }),
+  }),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -144,12 +164,14 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, session } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <AuthSessionProvider client={lovable.auth} session={session}>
+        <Outlet />
+      </AuthSessionProvider>
     </QueryClientProvider>
   );
 }

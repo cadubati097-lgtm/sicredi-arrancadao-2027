@@ -61,11 +61,15 @@ export function useRankingLive() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => void queryClient.invalidateQueries({ queryKey: ["ranking"] }), 500);
+      // Also the pilot's own status: a ranking reset gives every pilot their attempts back.
+      timer = setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: ["ranking"] });
+        void queryClient.invalidateQueries({ queryKey: ["pilot"] });
+      }, 500);
     };
     const channel = supabase
       .channel(`passes-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "passes" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "passes" }, refresh)
       .subscribe();
     return () => {
       clearTimeout(timer);
