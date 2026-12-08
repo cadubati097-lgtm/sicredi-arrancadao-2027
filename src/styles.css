@@ -1718,3 +1718,106 @@ kbd {
 .pilot-chip strong {
   text-transform: capitalize;
 }
+
+/* Ranking on the event big screen */
+.board-toggle {
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  background: var(--secondary);
+  border-radius: 6px;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  display: inline-flex;
+}
+.board-toggle:hover {
+  border-color: var(--primary);
+}
+.ranking.is-board {
+  z-index: 100;
+  background: var(--background);
+  border: 0;
+  border-radius: 0;
+  width: 100vw;
+  height: 100dvh;
+  padding: 3vh 4vw;
+  position: fixed;
+  inset: 0;
+}
+.board-header {
+  align-items: center;
+  gap: 3vw;
+  padding-bottom: 2vh;
+  display: flex;
+}
+.board-header img {
+  width: auto;
+  height: clamp(48px, 11vh, 140px);
+}
+.board-header strong {
+  font: italic 800 clamp(26px, 6.5vh, 84px) / 1 var(--font-sans);
+  display: block;
+}
+.board-header span {
+  color: var(--muted-foreground);
+  font: 500 clamp(12px, 2.2vh, 26px) var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ranking.is-board .ranking-heading {
+  padding: 1.5vh 2vw;
+}
+.ranking.is-board .ranking-heading strong {
+  font-size: clamp(18px, 3.4vh, 40px);
+}
+.ranking.is-board .ranking-live {
+  font-size: clamp(11px, 2vh, 22px);
+}
+.ranking.is-board .ranking-heading svg {
+  width: clamp(18px, 3.4vh, 40px);
+  height: clamp(18px, 3.4vh, 40px);
+}
+.ranking.is-board .board-toggle {
+  margin-left: 2vw;
+}
+.ranking.is-board .board-toggle svg {
+  width: 14px;
+  height: 14px;
+}
+.ranking.is-board .ranking-list {
+  flex: 1;
+  grid-auto-rows: minmax(0, 1fr);
+  max-height: none;
+  display: grid;
+}
+.ranking.is-board .ranking-list li {
+  grid-template-columns: clamp(90px, 12vw, 220px) minmax(0, 1fr) auto;
+  gap: 2vw;
+  padding: 0 2vw;
+  font-size: clamp(22px, 6vh, 72px);
+}
+.ranking.is-board .ranking-pos {
+  font-size: clamp(20px, 5vh, 60px);
+  gap: 1vw;
+}
+.ranking.is-board .ranking-pos svg {
+  width: clamp(20px, 5vh, 60px);
+  height: clamp(20px, 5vh, 60px);
+}
+.ranking.is-board .ranking-name small {
+  font-size: clamp(10px, 1.9vh, 22px);
+}
+.ranking.is-board .ranking-time {
+  font-size: clamp(22px, 6vh, 72px);
+}
+.ranking.is-board .ranking-list li[class*="patent-"] {
+  box-shadow: inset 0.6vw 0 0 var(--patent);
+}
+.ranking.is-board .ranking-empty {
+  font-size: clamp(18px, 4vh, 44px);
+  padding: 4vh 2vw;
+}

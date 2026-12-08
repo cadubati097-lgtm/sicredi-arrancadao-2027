@@ -2,7 +2,7 @@ import { Trophy } from "lucide-react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
-import { MAX_ATTEMPTS, RANKING_SIZE, attemptsLeft, estimatePosition, formatMs, patent } from "@/lib/ranking";
+import { MAX_ATTEMPTS, attemptsLeft, formatMs, isRanked, patent } from "@/lib/ranking";
 
 export interface PassCard {
   reactionMs: number;
@@ -23,7 +23,6 @@ export function ResultCard({ pilot, card, onNext, onRanking, onRetry }: Props) {
   const fouled = card.reactionMs < 0;
   const rank = patent(card.pos);
   const left = attemptsLeft(card.attempts);
-  const estimate = card.pos === null ? null : estimatePosition(card.pos);
   return (
     <div className="game-overlay result-overlay" role="dialog" aria-label="Resultado da largada">
       <div
@@ -43,13 +42,8 @@ export function ResultCard({ pilot, card, onNext, onRanking, onRetry }: Props) {
             "Sem conexão: a largada ainda não foi salva."
           ) : card.pos === null ? (
             "Sem classificação · faça uma largada válida"
-          ) : estimate ? (
-            <>
-              <b>{estimate}</b>
-              <em>
-                posição estimada · fora do Top {RANKING_SIZE}
-              </em>
-            </>
+          ) : !isRanked(card.pos) ? (
+            "Fora dos melhores tempos"
           ) : (
             <>
               <Trophy size={18} aria-hidden />

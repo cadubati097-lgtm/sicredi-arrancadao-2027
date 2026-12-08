@@ -4,8 +4,8 @@ import {
   MAX_ATTEMPTS,
   RANKING_SIZE,
   attemptsLeft,
-  estimatePosition,
   isFullName,
+  isRanked,
   patent,
   toReactionMs,
 } from "@/lib/ranking";
@@ -35,17 +35,12 @@ describe("ranking rules", () => {
     expect(patent(null)).toBeNull();
   });
 
-  it("shows an estimate such as +50 to pilots outside the ranking", () => {
-    expect(estimatePosition(1)).toBeNull();
-    expect(estimatePosition(5)).toBeNull();
-    expect(estimatePosition(6)).toBe("+5");
-    expect(estimatePosition(10)).toBe("+5");
-    expect(estimatePosition(11)).toBe("+10");
-    expect(estimatePosition(50)).toBe("+20");
-    expect(estimatePosition(51)).toBe("+50");
-    expect(estimatePosition(73)).toBe("+50");
-    expect(estimatePosition(101)).toBe("+100");
-    expect(estimatePosition(4000)).toBe("+1000");
+  it("shows a place only to pilots inside the ranking", () => {
+    expect(isRanked(1)).toBe(true);
+    expect(isRanked(5)).toBe(true);
+    expect(isRanked(6)).toBe(false);
+    expect(isRanked(73)).toBe(false);
+    expect(isRanked(null)).toBe(false);
   });
 
   it("never rounds a red light up to a valid time", () => {

@@ -36,16 +36,9 @@ export function patent(pos: number | null): { label: string; tone: PatentTone } 
   return null;
 }
 
-const ESTIMATE_STEPS = [1000, 500, 200, 100, 50, 20, 10];
-
-/**
- * Pilots outside the ranking see a rounded-down estimate instead of an exact place:
- * 73rd reads "+50". Just outside the ranking it reads "+5".
- */
-export function estimatePosition(pos: number): string | null {
-  if (pos <= RANKING_SIZE) return null;
-  const step = ESTIMATE_STEPS.find((s) => pos > s && s > RANKING_SIZE) ?? RANKING_SIZE;
-  return `+${step}`;
+/** Only pilots inside the ranking see a place; the rest get an "outside the best times" notice. */
+export function isRanked(pos: number | null): pos is number {
+  return pos !== null && pos <= RANKING_SIZE;
 }
 
 export interface PilotStatus {

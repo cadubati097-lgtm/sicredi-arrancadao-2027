@@ -40,8 +40,8 @@ import {
   MAX_ATTEMPTS,
   RANKING_SIZE,
   attemptsLeft,
-  estimatePosition,
   formatMs,
+  isRanked,
   toReactionMs,
 } from "@/lib/ranking";
 import {
@@ -707,11 +707,9 @@ function Index() {
               {pilotStatus.data?.bestMs != null ? (
                 <p>
                   Seu melhor tempo: <b>{formatMs(pilotStatus.data.bestMs)} s</b>
-                  {pilotStatus.data.pos === null
-                    ? ""
-                    : estimatePosition(pilotStatus.data.pos)
-                      ? ` · posição estimada ${estimatePosition(pilotStatus.data.pos)}`
-                      : ` · ${pilotStatus.data.pos}º lugar`}
+                  {isRanked(pilotStatus.data.pos)
+                    ? ` · ${pilotStatus.data.pos}º lugar`
+                    : " · fora dos melhores tempos"}
                 </p>
               ) : (
                 <p>Você ainda não tem largada válida.</p>
