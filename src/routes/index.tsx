@@ -43,6 +43,7 @@ import {
   attemptsLeft,
   formatMs,
   isRanked,
+  passOutcome,
   toReactionMs,
 } from "@/lib/ranking";
 import {
@@ -194,7 +195,13 @@ function Index() {
     async (reactionMs: number) => {
       const name = pilotRef.current;
       if (!name) return;
-      setCard((c) => ({ reactionMs, state: "saving", pos: null, attempts: c?.attempts ?? 0 }));
+      setCard((c) => ({
+        reactionMs,
+        state: "saving",
+        pos: null,
+        outcome: "none",
+        attempts: c?.attempts ?? 0,
+      }));
       try {
         const result = await registerPass(name, reactionMs);
         queryClient.setQueryData(["pilot", name], result);
@@ -202,11 +209,17 @@ function Index() {
         // Not saved means this name already used every attempt on another device.
         setCard(
           result.saved
-            ? { reactionMs, state: "saved", pos: result.pos, attempts: result.attempts }
+            ? {
+                reactionMs,
+                state: "saved",
+                pos: result.pos,
+                outcome: passOutcome(result.times, result.pos),
+                attempts: result.attempts,
+              }
             : null,
         );
       } catch {
-        setCard({ reactionMs, state: "error", pos: null, attempts: 0 });
+        setCard({ reactionMs, state: "error", pos: null, outcome: "none", attempts: 0 });
       }
     },
     [queryClient],

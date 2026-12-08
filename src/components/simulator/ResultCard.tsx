@@ -2,12 +2,20 @@ import { Trophy } from "lucide-react";
 
 import eventLogo from "@/assets/sicredi-event-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
-import { MAX_ATTEMPTS, attemptsLeft, formatMs, isRanked, patent } from "@/lib/ranking";
+import {
+  MAX_ATTEMPTS,
+  RANKING_SIZE,
+  attemptsLeft,
+  formatMs,
+  patent,
+  type PassOutcome,
+} from "@/lib/ranking";
 
 export interface PassCard {
   reactionMs: number;
   state: "saving" | "saved" | "error";
   pos: number | null;
+  outcome: PassOutcome;
   attempts: number;
 }
 
@@ -21,7 +29,8 @@ interface Props {
 
 export function ResultCard({ pilot, card, onNext, onRanking, onRetry }: Props) {
   const fouled = card.reactionMs < 0;
-  const rank = patent(card.pos);
+  const placed = card.outcome === "placed";
+  const rank = placed ? patent(card.pos) : null;
   const left = attemptsLeft(card.attempts);
   return (
     <div className="game-overlay result-overlay" role="dialog" aria-label="Resultado da largada">
@@ -40,10 +49,12 @@ export function ResultCard({ pilot, card, onNext, onRanking, onRetry }: Props) {
             "Salvando sua largada…"
           ) : card.state === "error" ? (
             "Sem conexão: a largada ainda não foi salva."
-          ) : card.pos === null ? (
+          ) : card.outcome === "none" ? (
             "Sem classificação · faça uma largada válida"
-          ) : !isRanked(card.pos) ? (
+          ) : card.outcome === "outside" ? (
             "Fora dos melhores tempos"
+          ) : card.outcome === "holding" ? (
+            `Seu melhor tempo segue no Top ${RANKING_SIZE}`
           ) : (
             <>
               <Trophy size={18} aria-hidden />

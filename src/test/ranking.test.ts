@@ -7,6 +7,7 @@ import {
   bestTime,
   isFullName,
   isRanked,
+  passOutcome,
   patent,
   toReactionMs,
 } from "@/lib/ranking";
@@ -48,6 +49,17 @@ describe("ranking rules", () => {
     expect(bestTime([412, -120, 305])).toBe(305);
     expect(bestTime([-50, -1, -300])).toBeNull();
     expect(bestTime([])).toBeNull();
+  });
+
+  it("announces the place only on the pass that put the pilot in the ranking", () => {
+    expect(passOutcome([120], 4)).toBe("placed");
+    expect(passOutcome([300, 90], 2)).toBe("placed");
+    // Already ranked by an earlier pass: a slower, equal or burned pass announces nothing.
+    expect(passOutcome([90, 300], 2)).toBe("holding");
+    expect(passOutcome([90, 90], 2)).toBe("holding");
+    expect(passOutcome([90, -40], 2)).toBe("holding");
+    expect(passOutcome([400], 9)).toBe("outside");
+    expect(passOutcome([-40], null)).toBe("none");
   });
 
   it("never rounds a red light up to a valid time", () => {

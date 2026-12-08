@@ -56,6 +56,23 @@ export function bestTime(times: number[]): number | null {
   return valid.length ? Math.min(...valid) : null;
 }
 
+export type PassOutcome = "placed" | "holding" | "outside" | "none";
+
+/**
+ * What the latest pass did for the pilot. The place is announced only on the pass that earned
+ * it: a new personal best that sits inside the ranking. A tie with someone already ranked goes
+ * below them (the database orders equal times by who ran first).
+ */
+export function passOutcome(times: number[], pos: number | null): PassOutcome {
+  const last = times[times.length - 1];
+  const prior = bestTime(times.slice(0, -1));
+  if (isRanked(pos)) {
+    const improved = last !== undefined && last >= 0 && (prior === null || last < prior);
+    return improved ? "placed" : "holding";
+  }
+  return bestTime(times) === null ? "none" : "outside";
+}
+
 export function parseStatus(json: unknown): PilotStatus & { saved: boolean } {
   const o = (json && typeof json === "object" ? json : {}) as Record<string, unknown>;
   const num = (v: unknown) => (typeof v === "number" ? v : null);
